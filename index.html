@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Choose Your Challenge - Math Game (FINAL)</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0D1117;
+            --bg-light: #161B22;
+            --border-color: #30363D;
+            --text-primary: #C9D1D9;
+            --text-secondary: #8B949E;
+            --blue: #2F81F7;
+            --blue-bg: rgba(47, 129, 247, 0.1);
+            --green: #3FB950;
+            --green-bg: rgba(63, 185, 80, 0.1);
+            --orange: #F7B60E;
+            --orange-bg: rgba(247, 182, 14, 0.1);
+            --red: #E5536F;
+            --red-bg: rgba(229, 83, 111, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        html, body { height: 100%; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .screen {
+            display: none; 
+            width: 100%;
+            max-width: 420px; 
+        }
+        .screen.active {
+            display: block; 
+            animation: fadeIn 0.4s ease-out; 
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #menu-screen header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        #menu-screen h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        #menu-screen .subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+        .challenge-grid {
+            display: grid;
+            gap: 16px;
+        }
+        .card {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: scale(1.03); 
+            border-color: var(--text-primary);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); 
+        }
+        .card:active {
+            transform: scale(0.98); 
+        }
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 16px auto;
+            transition: transform 0.2s ease;
+        }
+        .card:hover .card-icon {
+            transform: scale(1.1); 
+        }
+        .card-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: white;
+            stroke-width: 2;
+            fill: none;
+        }
+        .card-icon.red svg { fill: white; stroke: none; } 
+        
+        .card-icon.blue { background-color: var(--blue); }
+        .card-icon.green { background-color: var(--green); }
+        .card-icon.orange { background-color: var(--orange); }
+        .card-icon.red { background-color: var(--red); }
+
+        .card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .card p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            min-height: 2.5em; 
+        }
+        .card-tag {
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .card-tag.blue { color: var(--blue); background-color: var(--blue-bg); }
+        .card-tag.green { color: var(--green); background-color: var(--green-bg); }
+        .card-tag.orange { color: var(--orange); background-color: var(--orange-bg); }
+        .card-tag.red { color: var(--red); background-color: var(--red-bg); }
+
+        
+        .game-container, .game-over-container {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .game-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .hud-item {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .hud-item span {
+            color: var(--text-primary);
+            font-size: 20px;
+        }
+        #hud-lives, #hud-timer { display: none; }
+
+        .problem-container {
+            margin: 32px 0;
+            min-height: 80px;
+        }
+        .problem-text {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--text-primary);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .problem-text.new {
+            animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .answer-input {
+            font-family: 'Inter', sans-serif;
+            font-size: 24px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            text-align: center;
+            width: 100%;
+            transition: border-color 0.2s ease;
+            -moz-appearance: textfield; 
+        }
+        .answer-input::-webkit-outer-spin-button,
+        .answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none; 
+            margin: 0;
+        }
+        .answer-input:focus {
+            outline: none;
+            border-color: var(--blue);
+        }
+        
+        .answer-input.wrong {
+            animation: shake 0.4s;
+            border-color: var(--red);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+
+        .submit-btn, .action-btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.1s ease;
+        }
+        .submit-btn { background-color: var(--blue); color: white; }
+        .submit-btn:hover { opacity: 0.9; }
+        .submit-btn:active { transform: scale(0.98); }
+        
+        .action-btn { background-color: var(--border-color); color: var(--text-primary); }
+        .action-btn:active { transform: scale(0.98); }
+        
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            margin-top: 24px;
+            font-size: 14px;
+            padding: 8px;
+        }
+        .back-btn:hover { text-decoration: underline; }
+        
+        #game-over-screen h2 {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+        #game-over-screen #final-score-text {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+        .game-over-actions {
+            display: grid;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <main id="menu-screen" class="screen active">
+        <header>
+            <h1>Choose Your Challenge</h1>
+            <p class="subtitle">Master mathematics through engaging gameplay</p>
+        </header>
+
+        <div class="challenge-grid">
+            
+            <div class="card" data-mode="multiplication">
+                <div class="card-icon blue">
+                    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </div>
+                <h3>Multiplication</h3>
+                <p>Master times tables with focused practice</p>
+                <div class="card-tag blue">☆ Practice Mode</div>
+            </div>
+
+            <div class="card" data-mode="division">
+                <div class="card-icon green">
+                    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="2"></circle><line x1="4" y1="12" x2="20" y2="12"></line><circle cx="12" cy="18" r="2"></circle></svg>
+                </div>
+                <h3>Division</h3>
+                <p>Perfect your division skills step by step</p>
+                <div class="card-tag green">☆ Practice Mode</div>
+            </div>
+            
+            <div class="card" data-mode="time">
+                <div class="card-icon orange">
+                    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><polyline points="12 9 12 13 14 15"></polyline><line x1="5" y1="3" x2="7" y2="5"></line><line x1="19" y1="3" x2="17" y2="5"></line></svg>
+                </div>
+                <h3>Time Attack</h3>
+                <p>Race against the clock for high scores</p>
+                <div class="card-tag orange">◎ 60 Seconds</div>
+            </div>
+
+            <div class="card" data-mode="survival">
+                <div class="card-icon red">
+                    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </div>
+                <h3>Survival</h3>
+                <p>Three lives to best your score</p>
+                <div class="card-tag red">♡ 3 Lives</div>
+            </div>
+
+        </div>
+    </main>
+
+    <section id="game-screen" class="screen">
+        <div class="game-container">
+            <div class="game-hud">
+                <div class="hud-item" id="hud-score">Score: <span>0</span></div>
+                <div class="hud-item" id="hud-lives">Lives: <span>♡♡♡</span></div>
+                <div class="hud-item" id="hud-timer">Time: <span>60</span>s</div>
+            </div>
+
+            <div class="problem-container">
+                <div class="problem-text" id="problem-text">12 × 5</div>
+            </div>
+
+            <form id="answer-form">
+                <input type="tel" id="answer-input" class="answer-input" placeholder="Your Answer" required autocomplete="off" inputmode="numeric">
+                <button type="submit" class="submit-btn">Submit</button>
+            </form>
+
+            <button class="back-btn" data-target="menu-screen">Back to Menu</button>
+        </div>
+    </section>
+
+    <section id="game-over-screen" class="screen">
+        <div class="game-over-container">
+            <h2 id="game-over-title">Time's Up!</h2>
+            <p id="final-score-text">Your final score is 12</p>
+
+            <div class="game-over-actions">
+                <button class="action-btn" id="play-again-btn">Play Again</button>
+                <button class="action-btn back-btn" data-target="menu-screen">Back to Menu</button>
+            </div>
+        </div>
+    </section>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // === 1. SELEKSI ELEMEN DOM ===
+            const screens = document.querySelectorAll('.screen');
+            const challengeCards = document.querySelectorAll('.card');
+            const backToMenuButtons = document.querySelectorAll('.back-btn');
+            
+            const hudScore = document.querySelector('#hud-score span');
+            const hudLives = document.getElementById('hud-lives');
+            const hudLivesText = document.querySelector('#hud-lives span');
+            const hudTimer = document.getElementById('hud-timer');
+            const hudTimerText = document.querySelector('#hud-timer span');
+            const problemText = document.getElementById('problem-text');
+            const answerForm = document.getElementById('answer-form');
+            const answerInput = document.getElementById('answer-input');
+            
+            const playAgainButton = document.getElementById('play-again-btn');
+            const gameOverTitle = document.getElementById('game-over-title');
+            const finalScoreText = document.getElementById('final-score-text');
+
+            // === Audio (FIX 1: KEMBALI KE METODE SIMPEL. FIX 2: SUARA SALAH DIKEMBALIKAN. FIX 3: SUARA BENAR DIGANTI) ===
+            const soundCorrect = new Audio('https://actions.google.com/sounds/v1/coins/coin_toss.ogg'); // Suara Koin (Cepat)
+            const soundWrong = new Audio('https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg'); // Suara Boing (Dikembalikan)
+            const soundGameOver = new Audio('https://actions.google.com/sounds/v1/impacts/crash.ogg'); // Suara Kalah (Survival)
+            const soundVictory = new Audio('https://actions.google.com/sounds/v1/cartoon/magic_chime.ogg'); // Suara Menang (Time Attack)
+            
+            const allSounds = [soundCorrect, soundWrong, soundGameOver, soundVictory];
+            allSounds.forEach(sound => {
+                sound.volume = 0.5;
+                sound.load(); // Perintahkan browser untuk mulai download file ini
+            });
+            
+            let audioUnlocked = false;
+            function unlockAudio() {
+                if (audioUnlocked) return;
+                allSounds.forEach(sound => {
+                    sound.play().then(() => {
+                        sound.pause();
+                        sound.currentTime = 0;
+                    }).catch(() => {});
+                });
+                audioUnlocked = true;
+            }
+
+
+            // === 2. STATE GAME ===
+            let currentMode = ''; 
+            let score = 0;
+            let lives = 3;
+            let timer = 60;
+            let timerInterval = null; 
+            let currentProblem = {
+                question: '',
+                answer: 0
+            };
+
+            // === 3. FUNGSI NAVIGASI SCREEN ===
+            function showScreen(screenId) {
+                clearInterval(timerInterval); 
+                
+                screens.forEach(screen => {
+                    screen.classList.remove('active');
+                });
+                document.getElementById(screenId).classList.add('active');
+            }
+
+            // === 4. FUNGSI UTAMA GAME ===
+            function startGame(mode) {
+                currentMode = mode;
+                score = 0;
+                hudScore.textContent = '0';
+                hudLives.style.display = 'none';
+                hudTimer.style.display = 'none';
+                
+                showScreen('game-screen');
+                
+                if (mode === 'survival') {
+                    lives = 3;
+                    hudLives.style.display = 'block';
+                    updateLivesDisplay();
+                }
+                
+                if (mode === 'time') {
+                    timer = 60; 
+                    hudTimer.style.display = 'block';
+                    hudTimerText.textContent = timer;
+                    startTimer();
+                }
+                
+                generateProblem();
+                
+                setTimeout(() => answerInput.focus(), 400); 
+            }
+
+            function generateProblem() {
+                let num1 = Math.floor(Math.random() * 12) + 1;
+                let num2 = Math.floor(Math.random() * 12) + 1;
+
+                if (currentMode === 'multiplication' || currentMode === 'time' || currentMode === 'survival') {
+                    currentProblem.question = `${num1} × ${num2}`;
+                    currentProblem.answer = num1 * num2;
+                } else if (currentMode === 'division') {
+                    let product = num1 * num2;
+                    currentProblem.question = `${product} ÷ ${num2}`;
+                    currentProblem.answer = num1;
+                }
+                
+                problemText.textContent = currentProblem.question;
+                answerInput.value = '';
+                
+                problemText.classList.add('new');
+                setTimeout(() => problemText.classList.remove('new'), 200);
+            }
+
+            function checkAnswer() {
+                const userAnswer = parseInt(answerInput.value, 10);
+                
+                if (isNaN(userAnswer)) {
+                    triggerShake();
+                    soundWrong.currentTime = 0;
+                    soundWrong.play();
+                    return; 
+                }
+
+                if (userAnswer === currentProblem.answer) {
+                    score++;
+                    hudScore.textContent = score;
+                    soundCorrect.currentTime = 0;
+                    soundCorrect.play(); // Suara BENAR
+                } else {
+                    soundWrong.currentTime = 0;
+                    soundWrong.play(); // Suara SALAH (Boing)
+                    triggerShake(); 
+                    
+                    if (currentMode === 'survival') {
+                        lives--;
+                        updateLivesDisplay();
+                        if (lives <= 0) {
+                            endGame('survival');
+                            return;
+                        }
+                    }
+                }
+                
+                generateProblem();
+            }
+            
+            function triggerShake() {
+                answerInput.classList.add('wrong');
+                setTimeout(() => answerInput.classList.remove('wrong'), 400);
+            }
+
+            function updateLivesDisplay() {
+                hudLivesText.textContent = '♡'.repeat(lives) + '·'.repeat(3 - lives);
+            }
+            
+            function startTimer() {
+                clearInterval(timerInterval); 
+                
+                timerInterval = setInterval(() => {
+                    timer--; 
+                    hudTimerText.textContent = timer; 
+                    if (timer <= 0) {
+                        endGame('time'); 
+                    }
+                }, 1000); 
+            }
+
+            function endGame(reason) {
+                clearInterval(timerInterval); 
+                
+                if (reason === 'time') {
+                    gameOverTitle.textContent = "Time's Up!";
+                    soundVictory.currentTime = 0;
+                    soundVictory.play(); // Suara MENANG (Time Attack)
+                } else if (reason === 'survival') {
+                    gameOverTitle.textContent = "Game Over!";
+                    soundGameOver.currentTime = 0;
+                    soundGameOver.play(); // Suara KALAH (Survival)
+                }
+
+                finalScoreText.textContent = `Your final score is ${score}`;
+                showScreen('game-over-screen');
+            }
+
+            // === 6. EVENT LISTENERS ===
+            challengeCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    unlockAudio(); // "Buka" audio saat user klik pertama kali
+                    
+                    const mode = card.dataset.mode;
+                    if (mode) {
+                        startGame(mode); 
+                    }
+                });
+            });
+
+            answerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                checkAnswer();
+            });
+
+            backToMenuButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    showScreen(e.target.dataset.target || 'menu-screen');
+                });
+            });
+
+            playAgainButton.addEventListener('click', () => {
+                startGame(currentMode); 
+            });
+
+        });
+    </script>
+</body>
+</html>
